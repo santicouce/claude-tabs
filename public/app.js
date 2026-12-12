@@ -113,7 +113,7 @@
         const t = terms.get(tab.id); t.exited = false; t.ws && t.ws.close(); t.ws = null; t.retry = 0; connect(tab);
       } catch (e) { showError(e.message); }
     };
-    bar.append(b); bar.style.display = 'block';
+    bar.append(b); bar.style.display = 'flex';
   }
   function hideExit() { $('exitBar').style.display = 'none'; }
   function fitActive() {
@@ -172,7 +172,10 @@
       const name = el('span', { className: 'name', textContent: (tab.kind === 'shell' ? '$ ' : '') + tab.name });
       const x = el('span', { className: 'x', textContent: '×', title: 'Close (saved under "Closed" with its session, notes and link)' });
       const stLabel = { working: 'Claude is working', waiting: 'Claude is waiting for you', dead: 'the process exited', off: '' }[st];
-      const d = el('div', { className: 'tab' + (tab.id === S.active ? ' active' : ''), draggable: true, title: [stLabel, tab.cwd, tab.link].filter(Boolean).join('\n') }, name, x);
+      const d = el('div', { className: 'tab' + (tab.id === S.active ? ' active' : ''), draggable: true, tabIndex: 0, role: 'tab', title: [stLabel, tab.cwd, tab.link].filter(Boolean).join('\n') }, name, x);
+      d.setAttribute('aria-selected', tab.id === S.active ? 'true' : 'false');
+      x.setAttribute('aria-label', 'Close tab ' + tab.name); x.setAttribute('role', 'button');
+      d.onkeydown = (e) => { if (e.target === d && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); activate(tab.id); } };
       d.style.background = tint(st);
       d.onclick = () => activate(tab.id);
       x.onclick = (e) => { e.stopPropagation(); closeTab(tab); };
@@ -190,7 +193,7 @@
       };
       wrap.append(d);
     }
-    $('empty').style.display = S.tabs.length ? 'none' : 'block';
+    $('empty').style.display = S.tabs.length ? 'none' : '';
   }
   function renderSide() {
     const tab = S.tabs.find((t) => t.id === S.active);
