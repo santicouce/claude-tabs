@@ -115,3 +115,7 @@ Remember that each tab is a real shell or a Claude session running with your per
 ## How it works
 
 A small Node server (`server.js`) spawns one PTY per tab with `node-pty` and bridges it to the browser over a WebSocket. The page (`public/`) renders each tab with xterm.js. State lives in one JSON file. There is no build step and no framework.
+
+## License
+
+[MIT](LICENSE)
