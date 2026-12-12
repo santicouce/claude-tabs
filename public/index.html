@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude Tabs</title>
+<link rel="stylesheet" href="/vendor/xterm.css">
+<style>
+  :root {
+    --bg: #14161a; --panel: #1b1e24; --line: #2a2e36; --text: #d7dae0; --muted: #8b91a0;
+    --accent: #d97757; --ok: #5fb878; --work: #e5c07b; --attn: #61afef; --bad: #e06c75;
+  }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #f5f5f3; --panel: #ffffff; --line: #dcdcd6; --text: #23252b; --muted: #6b7080; }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text);
+    font: 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  #app { display: flex; flex-direction: column; height: 100%; }
+  #bar { display: flex; align-items: stretch; background: var(--panel); border-bottom: 1px solid var(--line); min-height: 38px; }
+  #tabs { display: flex; overflow-x: auto; flex: 1; }
+  .tab { display: flex; align-items: center; gap: 8px; padding: 0 12px; cursor: pointer; white-space: nowrap;
+    border-right: 1px solid var(--line); color: var(--muted); user-select: none; max-width: 240px; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); background: var(--bg); box-shadow: inset 0 -2px 0 var(--accent); }
+  .tab .name { overflow: hidden; text-overflow: ellipsis; }
+  .tab .x { opacity: 0; padding: 0 2px; border-radius: 4px; }
+  .tab:hover .x { opacity: .7; } .tab .x:hover { opacity: 1; background: var(--line); }
+  .tab.dragover { box-shadow: inset 2px 0 0 var(--accent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.idle { background: var(--ok); }
+  .dot.work { background: var(--work); animation: pulse 1s ease-in-out infinite; }
+  .dot.attn { background: var(--attn); }
+  .dot.dead { background: var(--bad); }
+  @keyframes pulse { 50% { opacity: .35; } }
+  .btn { background: none; border: 0; color: var(--muted); padding: 0 14px; cursor: pointer; font: inherit; }
+  .btn:hover { color: var(--text); background: var(--bg); }
+  #main { flex: 1; display: flex; min-height: 0; }
+  #terms { flex: 1; position: relative; min-width: 0; background: #191d27; }
+  .term { position: absolute; inset: 6px 0 0 8px; display: none; }
+  .term.show { display: block; }
+  .overlay { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); background: var(--panel);
+    border: 1px solid var(--line); padding: 6px 12px; border-radius: 6px; z-index: 5; display: none; }
+  .overlay button { margin-left: 8px; }
+  #side { width: 320px; border-left: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-width: 0; }
+  #side.hidden { display: none; }
+  #sideHead { padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  #titleRow { display: flex; align-items: center; gap: 8px; margin-bottom: 2px; }
+  #sideTitle { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+  #sideMeta { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #notes { flex: 1; width: 100%; resize: none; border: 0; outline: 0; padding: 12px; background: transparent; color: var(--text);
+    font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+  #saved { color: var(--muted); font-size: 11px; padding: 6px 12px; border-top: 1px solid var(--line); height: 28px; }
+  #empty { margin: auto; color: var(--muted); text-align: center; }
+  #linkRow { display: flex; gap: 8px; align-items: center; margin-top: 6px; font-size: 11px; }
+  #linkA { color: var(--attn); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-decoration: none; }
+  #linkA:hover { text-decoration: underline; }
+  .mini { background: var(--bg); border: 1px solid var(--line); color: var(--muted); border-radius: 4px; cursor: pointer; font-size: 11px; padding: 1px 8px; }
+  .mini:hover { color: var(--text); }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: none; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 20; }
+  #modal.show { display: flex; }
+  #modalBox { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; width: min(560px, 92vw); max-height: 70vh; overflow: auto; padding: 16px; }
+  #modalBox h3 { margin: 0 0 10px; font-size: 14px; }
+  #modalBox input { width: 100%; padding: 8px 10px; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 6px; font: inherit; margin-bottom: 8px; }
+  #modalBox .row { display: flex; gap: 8px; justify-content: flex-end; margin-top: 6px; }
+  #modalBox .primary { background: var(--accent); color: #fff; border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; font: inherit; }
+  #modalBox .ghost { background: none; border: 1px solid var(--line); color: var(--text); border-radius: 6px; padding: 6px 14px; cursor: pointer; font: inherit; }
+  #modalBox .err { color: var(--bad); margin: 4px 0; min-height: 1em; }
+  .item { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; margin-bottom: 6px; cursor: pointer; }
+  .item:hover { border-color: var(--accent); }
+  .item .t { font-weight: 600; } .item .s { color: var(--muted); font-size: 11px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .n { color: var(--muted); font-size: 12px; margin-top: 2px; max-height: 3.2em; overflow: hidden; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bar">
+    <div id="tabs"></div>
+    <button class="btn" id="addClaude" title="New Claude session">+ Claude</button>
+    <button class="btn" id="addShell" title="New terminal (shell)">+ Shell</button>
+    <button class="btn" id="openLink" title="Paste a link (e.g. a Slack thread): opens the linked session or creates a new one">Open link</button>
+    <button class="btn" id="showClosed" title="Closed tabs (can be reopened and resumed)">Closed</button>
+    <button class="btn" id="colors" title="Choose the tab status colors">Colors</button>
+    <button class="btn" id="toggleSide" title="Show/hide notes">Notes</button>
+    <button class="btn" id="quit" title="Stop the server and close all running sessions">Quit</button>
+  </div>
+  <div id="main">
+    <div id="terms"><div id="empty">No tabs yet. Create one with <b>+ Claude</b>.</div><div class="overlay" id="exitBar"></div></div>
+    <div id="side">
+      <div id="sideHead">
+        <div id="titleRow"><div id="sideTitle"></div><button id="renameBtn" class="mini" title="Rename this tab (or double-click the tab)">rename</button></div>
+        <div id="sideMeta"></div>
+        <div id="linkRow"><a id="linkA" target="_blank" rel="noopener noreferrer"></a><button id="linkEdit" class="mini">link</button></div>
+      </div>
+      <textarea id="notes" placeholder="Notes for this tab: where we are, what is left, what Claude is doing..." spellcheck="false"></textarea>
+      <div id="saved"></div>
+    </div>
+  </div>
+</div>
+<div id="modal"><div id="modalBox"></div></div>
+<script src="/vendor/xterm.js"></script>
+<script src="/vendor/addon-fit.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>
