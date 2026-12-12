@@ -1,12 +1,24 @@
 {
   "name": "claude-tabs",
   "version": "1.0.0",
-  "description": "Claude Code terminals in tabs, with notes and a link per tab",
+  "description": "Run many Claude Code sessions in browser tabs, with notes per tab, live working/waiting status colors and Slack-thread links to resume the right session.",
   "scripts": {
     "start": "node server.js",
     "postinstall": "chmod +x node_modules/node-pty/prebuilds/darwin-*/spawn-helper || true"
   },
-  "keywords": [],
+  "keywords": [
+    "claude-code",
+    "claude",
+    "anthropic",
+    "terminal",
+    "tabs",
+    "session-manager",
+    "notes",
+    "pty",
+    "xterm",
+    "developer-tools",
+    "productivity"
+  ],
   "author": "",
   "license": "ISC",
   "type": "commonjs",
@@ -16,5 +28,10 @@
     "node-pty": "^1.1.0",
     "ws": "^8.23.2"
   },
-  "private": true
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/santicouce/claude-tabs.git"
+  },
+  "homepage": "https://github.com/santicouce/claude-tabs#readme"
 }
